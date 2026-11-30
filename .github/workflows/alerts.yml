@@ -1,0 +1,55 @@
+name: Alertas 24/7
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub puede demorar unos minutos las corridas programadas
+  workflow_dispatch:
+
+concurrency:
+  group: btc-alerts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BTCDASH_SETTINGS_JSON: ${{ vars.BTCDASH_SETTINGS_JSON }}
+      BTCDASH_DB_PATH: data/worker.sqlite
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-worker.txt
+
+      - run: pip install -r requirements-worker.txt
+
+      # Sin DATABASE_URL el estado (diario, alertas enviadas, velas) se guarda en
+      # SQLite y se conserva entre corridas con el cache de Actions.
+      - name: Restaurar estado SQLite
+        if: env.DATABASE_URL == ''
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: worker-db-${{ github.run_id }}
+          restore-keys: worker-db-
+
+      - name: Worker
+        run: python -m btcdash.worker
+
+      - name: Guardar estado SQLite
+        if: always() && env.DATABASE_URL == ''
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: worker-db-${{ github.run_id }}
