@@ -1,7 +1,7 @@
 import pandas as pd
 
 from btcdash.alerts import Notifier, send_once
-from btcdash.config import Settings, tf_ms
+from btcdash.config import STRATEGIES, Settings, tf_ms
 from btcdash.data import SyntheticProvider, Store, sync_candles
 from btcdash.journal import record_signal, resolve_open, signal_id
 from btcdash.worker import HEARTBEAT_KEY, SETTINGS_KEY, load_settings, run_once
@@ -46,7 +46,7 @@ def test_settings_roundtrip():
     s = Settings(strategy="Pullback EMA50", risk_pct=0.7)
     s2 = Settings.from_dict(s.to_dict())
     assert s2 == s
-    assert Settings.from_dict({"strategy": "nope", "basura": 1}).strategy in Settings().watch_strategies
+    assert Settings.from_dict({"strategy": "nope", "basura": 1}).strategy in STRATEGIES
     assert Settings().with_mode("Conservador").min_score == 8
 
 
