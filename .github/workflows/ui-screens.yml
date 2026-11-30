@@ -1,6 +1,8 @@
 name: UI screenshots (temporal)
 on:
   pull_request:
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -35,6 +37,10 @@ jobs:
                   pg.screenshot(path=f"shot_{name}.png", full_page=True)
               b.close()
           PY
-      - uses: actions/upload-artifact@v4
+      - name: Publicar capturas en rama temporal
         if: always()
-        with: { name: shots, path: "shot_*.png" }
+        run: |
+          mkdir /tmp/out && cp shot_*.png /tmp/out/ || true
+          cd /tmp/out && git init -q -b ui-shots && git add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm shots
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ui-shots
