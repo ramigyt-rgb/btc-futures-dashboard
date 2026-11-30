@@ -1,0 +1,26 @@
+5m Normal      Tendencia + Liquidez   n= 92 wr= 42.4 exp=-0.008 bruta=+0.131 pf=0.99 dd=4.4
+5m Normal      Pullback EMA50         n=  8 wr= 37.5 exp=-0.175 bruta=-0.018 pf=0.76 dd=1.5
+5m Normal      Sweep de Liquidez      n=  7 wr= 71.4 exp=+0.950 bruta=+1.105 pf=3.85 dd=1.0
+5m Normal      Ruptura de Estructura  n= 40 wr= 42.5 exp=+0.058 bruta=+0.202 pf=1.09 dd=2.3
+5m Normal      Reversión Extrema      n= 14 wr= 28.6 exp=-0.451 bruta=-0.279 pf=0.47 dd=4.2
+5m Normal      FVG + Tendencia        n=114 wr= 29.8 exp=-0.265 bruta=-0.110 pf=0.66 dd=12.8
+5m Conservador Tendencia + Liquidez   n= 66 wr= 36.4 exp=-0.064 bruta=+0.080 pf=0.91 dd=5.9
+5m Conservador Pullback EMA50         n=  0 wr=  nan exp=+nan bruta=+nan pf=nan dd=0.0
+5m Conservador Sweep de Liquidez      n=  6 wr= 66.7 exp=+0.934 bruta=+1.093 pf=3.40 dd=1.0
+5m Conservador Ruptura de Estructura  n= 15 wr= 26.7 exp=-0.223 bruta=-0.084 pf=0.71 dd=2.7
+5m Conservador Reversión Extrema      n= 10 wr= 30.0 exp=-0.407 bruta=-0.240 pf=0.51 dd=2.9
+5m Conservador FVG + Tendencia        n= 64 wr= 31.2 exp=-0.217 bruta=-0.072 pf=0.72 dd=7.8
+5m walk-forward OOS: 20 0.001
+15m Normal      Tendencia + Liquidez   n= 62 wr= 35.5 exp=-0.145 bruta=-0.011 pf=0.80 dd=6.1
+15m Normal      Pullback EMA50         n=  6 wr= 16.7 exp=-0.738 bruta=-0.603 pf=0.17 dd=1.9
+15m Normal      Sweep de Liquidez      n= 12 wr= 50.0 exp=+0.158 bruta=+0.296 pf=1.30 dd=1.7
+15m Normal      Ruptura de Estructura  n=  2 wr=  0.0 exp=-1.098 bruta=-1.009 pf=0.00 dd=1.0
+15m Normal      Reversión Extrema      n= 11 wr= 27.3 exp=-0.430 bruta=-0.275 pf=0.44 dd=2.4
+15m Normal      FVG + Tendencia        n= 91 wr= 30.8 exp=-0.233 bruta=-0.083 pf=0.69 dd=9.5
+15m Conservador Tendencia + Liquidez   n= 40 wr= 32.5 exp=-0.162 bruta=-0.023 pf=0.78 dd=5.8
+15m Conservador Pullback EMA50         n=  4 wr=  0.0 exp=-1.048 bruta=-0.917 pf=0.00 dd=1.8
+15m Conservador Sweep de Liquidez      n=  8 wr= 62.5 exp=+0.616 bruta=+0.749 pf=2.46 dd=0.8
+15m Conservador Ruptura de Estructura  n=  0 wr=  nan exp=+nan bruta=+nan pf=nan dd=0.0
+15m Conservador Reversión Extrema      n=  9 wr= 22.2 exp=-0.571 bruta=-0.417 pf=0.30 dd=2.1
+15m Conservador FVG + Tendencia        n= 49 wr= 36.7 exp=-0.054 bruta=+0.082 pf=0.92 dd=3.9
+15m walk-forward OOS: 10 -0.141
