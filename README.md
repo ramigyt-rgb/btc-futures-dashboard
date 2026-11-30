@@ -54,6 +54,23 @@ el mismo DataFrame de features. Lo que ves en pantalla es lo que se testeó y lo
 Modos: **Conservador**, **Normal**, **Agresivo**, **Scalping** (presets de score mínimo, RR objetivo, RR neto mínimo
 y SL máximo) o **Personalizado**.
 
+## Resultados reales (OKX, 180 días hasta el 30/11/2026)
+
+Backtest de cada estrategia por separado, modo Normal, comisión 0.05 % + slippage 1 bps por lado:
+
+| Estrategia | 5m: trades · expectativa neta | 15m: trades · expectativa neta |
+|---|---|---|
+| Sweep de Liquidez | 7 · **+0.95 R** | 12 · **+0.16 R** |
+| Ruptura de Estructura | 40 · +0.06 R | 2 · −1.10 R |
+| Tendencia + Liquidez | 92 · −0.01 R (bruta +0.13) | 62 · −0.15 R |
+| FVG + Tendencia | 114 · −0.27 R | 91 · −0.23 R |
+| Reversión Extrema | 14 · −0.45 R | 11 · −0.43 R |
+| Pullback EMA50 | 8 · −0.18 R | 6 · −0.74 R |
+
+Lectura honesta: las comisiones se comen la mayor parte del edge intradía, y la única estrategia positiva tiene
+muy pocas operaciones como para darla por buena. Por eso el worker vigila por defecto solo *Sweep de Liquidez* y
+*Ruptura de Estructura*. Volvé a correr el backtest y el walk-forward desde el dashboard antes de arriesgar dinero.
+
 ## Puesta en marcha
 
 ### Local

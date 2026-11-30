@@ -67,7 +67,7 @@ class Settings:
     entry_tf: str = "5m"
 
     # Estrategia
-    strategy: str = "Tendencia + Liquidez"
+    strategy: str = "Sweep de Liquidez"
     mode: str = "Normal"
     min_score: int = 7
     rr_target: float = 2.0
@@ -96,7 +96,9 @@ class Settings:
     max_daily_loss_r: float = 3.0
 
     # Alertas (worker)
-    watch_strategies: list = field(default_factory=lambda: list(STRATEGIES))
+    # Por defecto el worker vigila solo las que dieron expectativa neta >= 0 en el
+    # backtest de 180 días (ver README). Se cambia desde la pestaña Sistema.
+    watch_strategies: list = field(default_factory=lambda: ["Sweep de Liquidez", "Ruptura de Estructura"])
     alert_valid: bool = True
     alert_forming: bool = False
     alert_results: bool = True
