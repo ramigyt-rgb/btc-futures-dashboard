@@ -10,7 +10,7 @@ GREEN, RED, AMBER, MUTED, ORANGE = "#22c55e", "#ef4444", "#f59e0b", "#94a3b8", "
 
 CSS = """
 <style>
-.block-container {padding-top: 1.6rem; padding-bottom: 2rem; max-width: 1500px;}
+.block-container {padding-top: 3.2rem; padding-bottom: 2rem; max-width: 1500px;}
 [data-testid="stMetricValue"] {font-size: 1.35rem;}
 [data-testid="stMetricLabel"] p {color: #94a3b8;}
 .bd-badge {display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;font-size:0.95rem;}

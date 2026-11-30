@@ -37,10 +37,29 @@ jobs:
                   pg.screenshot(path=f"shot_{name}.png", full_page=True)
               b.close()
           PY
+      - name: Backtest real por estrategia (OKX)
+        if: always()
+        run: |
+          python - <<'PY' | tee report.txt
+          from btcdash.config import Settings, STRATEGIES
+          from btcdash.data import ExchangeProvider, Store
+          from btcdash.market import load_backtest_features
+          from btcdash.backtest import run_backtest, walk_forward
+          st = Store(url="", sqlite_path="/tmp/bt.sqlite"); p = ExchangeProvider("okx")
+          for tf in ("5m", "15m"):
+              for mode in ("Normal", "Conservador"):
+                  s = Settings(entry_tf=tf).with_mode(mode)
+                  feat, start = load_backtest_features(p, st, s, 180)
+                  for strat in STRATEGIES:
+                      m = run_backtest(feat, s.for_strategy(strat), [strat], start).metrics
+                      print(f"{tf} {mode:11s} {strat:22s} n={m['trades']:3d} wr={m['winrate']:5.1f} exp={m['expectancy_r']:+.3f} bruta={m['expectancy_r_gross']:+.3f} pf={m['profit_factor']:.2f} dd={m['max_dd_pct']:.1f}")
+              wf, summ = walk_forward(feat, Settings(entry_tf=tf), 4, start)
+              print(tf, "walk-forward OOS:", summ["oos_trades"], round(summ["oos_expectancy_r"], 3) if summ["oos_trades"] else None)
+          PY
       - name: Publicar capturas en rama temporal
         if: always()
         run: |
-          mkdir /tmp/out && cp shot_*.png /tmp/out/ || true
+          mkdir /tmp/out && cp shot_*.png report.txt /tmp/out/ || true
           cd /tmp/out && git init -q -b ui-shots && git add -A
           git -c user.name=ci -c user.email=ci@local commit -qm shots
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ui-shots

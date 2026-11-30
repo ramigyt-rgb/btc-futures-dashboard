@@ -86,14 +86,16 @@ def equity_chart(eq: pd.DataFrame, tz: str, start_equity: float) -> go.Figure:
     peak = eq["equity"].cummax()
     dd = (eq["equity"] / peak - 1) * 100
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.72, 0.28], vertical_spacing=0.04)
-    fig.add_trace(go.Scatter(x=x, y=eq["equity"], name="Equity", line=dict(color=ORANGE, width=2), fill="tozeroy",
-                             fillcolor="rgba(249,115,22,0.08)"), 1, 1)
+    fig.add_trace(go.Scatter(x=x, y=eq["equity"], name="Equity", line=dict(color=ORANGE, width=2)), 1, 1)
     fig.add_shape(type="line", x0=x.iloc[0], x1=x.iloc[-1], y0=start_equity, y1=start_equity,
                   line=dict(color=MUTED, dash="dot"), row=1, col=1)
     fig.add_trace(go.Scatter(x=x, y=dd, name="Drawdown %", line=dict(color=RED, width=1), fill="tozeroy",
                              fillcolor="rgba(239,68,68,0.15)"), 2, 1)
     fig.update_layout(**LAYOUT, height=420)
-    fig.update_yaxes(range=[min(eq["equity"].min(), start_equity) * 0.995, None], row=1, col=1)
+    lo, hi = min(eq["equity"].min(), start_equity), max(eq["equity"].max(), start_equity)
+    pad = max((hi - lo) * 0.08, start_equity * 0.002)
+    fig.update_yaxes(range=[lo - pad, hi + pad], title_text="USDT", row=1, col=1)
+    fig.update_yaxes(title_text="DD %", row=2, col=1)
     return fig
 
 
