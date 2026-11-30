@@ -91,7 +91,7 @@ def run_backtest(feat: pd.DataFrame, s: Settings, strategies: list | None = None
     n = len(recs)
     ts = feat["ts"].to_numpy()
     hours = (pd.to_datetime(feat["ts"], unit="ms", utc=True).dt.hour + pd.to_datetime(feat["ts"], unit="ms", utc=True).dt.minute / 60).to_numpy()
-    weekday = pd.to_datetime(feat["ts"], unit="ms", utc=True).dt.weekday.to_numpy()
+    weekday = pd.to_datetime(feat["ts"], unit="ms", utc=True).dt.day_of_week.to_numpy()
     in_sess = np.zeros(n, dtype=bool)
     for a, b in s.sessions_utc:
         in_sess |= (hours >= a) & (hours < b)
@@ -216,7 +216,7 @@ def breakdown(trades: pd.DataFrame, by: str, tz: str = "UTC") -> pd.DataFrame:
     if by == "hour":
         t["grupo"] = when.dt.hour
     elif by == "weekday":
-        t["grupo"] = when.dt.weekday.map({0: "Lun", 1: "Mar", 2: "Mié", 3: "Jue", 4: "Vie", 5: "Sáb", 6: "Dom"})
+        t["grupo"] = when.dt.day_of_week.map({0: "Lun", 1: "Mar", 2: "Mié", 3: "Jue", 4: "Vie", 5: "Sáb", 6: "Dom"})
     else:
         t["grupo"] = t[by]
     g = t.groupby("grupo")["r"]

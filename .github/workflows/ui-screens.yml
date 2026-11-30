@@ -1,0 +1,40 @@
+name: UI screenshots (temporal)
+on:
+  pull_request:
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt playwright && python -m playwright install --with-deps chromium
+      - name: Capturas
+        env: { BTCDASH_PROVIDER: exchange }
+        run: |
+          streamlit run app.py --server.port 8501 --server.headless true &
+          sleep 15
+          python - <<'PY'
+          import time
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              pg = b.new_page(viewport={"width": 1600, "height": 1100})
+              pg.goto("http://localhost:8501", wait_until="networkidle")
+              pg.wait_for_selector("text=Todas las estrategias", timeout=90000)
+              time.sleep(4)
+              pg.screenshot(path="shot_operativa.png", full_page=True)
+              for name, label in [("grafico", "Gráfico"), ("backtest", "Backtest"), ("diario", "Diario"), ("sistema", "Sistema")]:
+                  pg.get_by_role("tab", name=label).click()
+                  time.sleep(4)
+                  if name == "backtest":
+                      pg.get_by_role("button", name="Correr backtest").click()
+                      pg.wait_for_selector("text=Profit factor", timeout=240000)
+                      time.sleep(5)
+                  pg.screenshot(path=f"shot_{name}.png", full_page=True)
+              b.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: "shot_*.png" }
