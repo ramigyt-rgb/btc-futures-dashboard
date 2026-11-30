@@ -1,5 +1,8 @@
-streamlit
-plotly
-ccxt
-pandas
-numpy
+# Dashboard (Streamlit Cloud instala este archivo)
+streamlit>=1.40
+plotly>=5.20
+ccxt>=4.3
+pandas>=2.1
+numpy>=1.26
+requests>=2.31
+psycopg[binary]>=3.1   # solo se usa si definís DATABASE_URL (Postgres)

@@ -1,0 +1,6 @@
+# Worker de alertas: sin Streamlit ni Plotly
+ccxt>=4.3
+pandas>=2.1
+numpy>=1.26
+requests>=2.31
+psycopg[binary]>=3.1

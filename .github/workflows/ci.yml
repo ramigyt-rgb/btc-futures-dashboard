@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Tests (incluye smoke test de la app Streamlit con datos sintéticos)
+        run: pytest -q
+      - name: Smoke test con datos reales de OKX (informativo)
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from btcdash.config import Settings
+          from btcdash.data import ExchangeProvider, Store
+          from btcdash.engine import evaluate_all
+          from btcdash.market import load_market
+          s = Settings()
+          m = load_market(ExchangeProvider("okx"), Store(url="", sqlite_path=":memory:"), s)
+          print("velas", {k: len(v) for k, v in m.frames.items()}, "precio", m.last_price, "edad", round(m.data_age_sec), "s")
+          print("derivados", m.derivatives)
+          for e in evaluate_all(m.last_row, s):
+              print(e.strategy, e.direction, e.status, e.score, round(e.rr_net, 2), e.blockers[:1])
+          PY

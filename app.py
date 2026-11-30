@@ -1,26 +1,8 @@
-# =========================
-# APP PRINCIPAL
-# =========================
+"""Entrada de Streamlit: `streamlit run app.py`."""
 import streamlit as st
 
-st.set_page_config(
+st.set_page_config(page_title="BTC Intraday Pro", page_icon="₿", layout="wide", initial_sidebar_state="expanded")
 
-    page_title="BTCUSDT Futures Dashboard Pro",
+from btcdash.ui.app import main  # noqa: E402
 
-    layout="wide",
-
-    initial_sidebar_state="expanded"
-
-)
-
-from login import check_access
-
-if check_access():
-
-    from ui import render_dashboard
-
-    render_dashboard()
-
-else:
-
-    st.stop()
+main()
