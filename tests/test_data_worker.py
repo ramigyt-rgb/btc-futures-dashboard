@@ -100,3 +100,46 @@ def test_load_settings_env_override(store, monkeypatch):
     monkeypatch.setenv("BTCDASH_SETTINGS_JSON", '{"risk_pct": 0.25}')
     s = load_settings(store)
     assert s.min_score == 9 and s.risk_pct == 0.25
+
+
+def test_market_update_has_real_targets_and_dedupes(store):
+    n = FakeNotifier()
+    s = Settings(alert_market_update=True, alert_daily_summary=False, alert_bias=False)
+    run_once(SyntheticProvider(seed=11), store, n, s, verbose=False)
+    upd = [m for m in n.sent if "TP1" in m]
+    assert len(upd) == 1
+    text = upd[0]
+    for token in ("Entrada", "SL", "TP1", "TP2", "Tamaño", "Sesgo", "Hoy:"):
+        assert token in text, token
+    run_once(SyntheticProvider(seed=11), store, n, s, verbose=False)
+    assert len([m for m in n.sent if "TP1" in m]) == 1   # misma vela -> no repite
+
+
+def test_market_update_can_be_disabled(store):
+    n = FakeNotifier()
+    run_once(SyntheticProvider(seed=11), store, n, Settings(alert_market_update=False), verbose=False)
+    assert not [m for m in n.sent if "TP1" in m]
+
+
+def test_run_loop_aligns_and_stops(store):
+    from btcdash.worker import run_loop
+
+    t = {"now": 1_000_000.0}
+    sleeps = []
+
+    def clock():
+        return t["now"]
+
+    def sleep(x):
+        sleeps.append(x)
+        t["now"] += x
+
+    rc = run_loop(store, 60, duration=300, provider=SyntheticProvider(seed=2), notifier=FakeNotifier(),
+                  clock=clock, sleep=sleep)
+    assert rc == 0
+    assert 4 <= len(sleeps) <= 6
+    # cada despertar cae 12 s después de un minuto exacto
+    wake = 1_000_000.0
+    for x in sleeps:
+        wake += x
+        assert abs(wake % 60 - 12) < 1e-6

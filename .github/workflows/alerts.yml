@@ -1,8 +1,11 @@
 name: Alertas 24/7
 
+# Cada corrida queda viva ~50 min y analiza a los ~12 s de cada cierre de vela de 5m
+# (el cron de GitHub "cada 5 min" se atrasa seguido; así la cadencia es exacta).
+# El cron cada 15 min deja siempre una corrida en cola para cuando termine la actual.
 on:
   schedule:
-    - cron: "*/5 * * * *"   # GitHub puede demorar unos minutos las corridas programadas
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 concurrency:
@@ -15,7 +18,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 58
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -44,8 +47,8 @@ jobs:
           key: worker-db-${{ github.run_id }}
           restore-keys: worker-db-
 
-      - name: Worker
-        run: python -m btcdash.worker
+      - name: Worker (bucle de ~50 min, cada 60 s alineado al minuto)
+        run: python -m btcdash.worker --loop 60 --duration 3000
 
       - name: Guardar estado SQLite
         if: always() && env.DATABASE_URL == ''

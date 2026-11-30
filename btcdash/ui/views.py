@@ -6,7 +6,7 @@ import math
 import pandas as pd
 import streamlit as st
 
-from ..alerts import Notifier, send_once
+from ..alerts import Notifier, send_once, telegram_chats
 from ..backtest import breakdown, monte_carlo
 from ..config import STRATEGIES, Settings, tf_ms
 from ..data.provider import now_ms
@@ -347,13 +347,21 @@ def tab_sistema(s: Settings) -> None:
             key = f"test:{now_ms()}"
             ok, res = send_once(store, n, key, "prueba", "🚀 <b>BTC Intraday Pro</b>: alertas funcionando.")
             (st.success if ok else st.error)(str(res))
+        if n.telegram_token and not n.telegram_chat_id and st.button("🔎 Buscar mi chat ID"):
+            chats = telegram_chats(n.telegram_token)
+            if chats:
+                st.success("Copiá el ID en TELEGRAM_CHAT_ID: " + " · ".join(f"{t} → `{i}`" for i, t in chats))
+            else:
+                st.info("Mandale cualquier mensaje a tu bot en Telegram y volvé a apretar.")
 
     with st.container(border=True):
         st.markdown("**Configuración que usa el worker**")
         saved = Settings.from_dict(store.kv_get(SETTINGS_KEY) or {})
         st.caption("El worker lee la configuración guardada en la base. Guardá la actual de la barra lateral y elegí qué vigilar.")
-        c = st.columns([3, 1, 1, 1, 1, 1])
+        c = st.columns([3, 1, 1, 1, 1, 1, 1])
         watch = c[0].multiselect("Estrategias vigiladas", STRATEGIES, default=saved.watch_strategies, key="w_watch")
+        a_upd = c[6].toggle("Reporte c/5 min", saved.alert_market_update, key="w_upd",
+                            help="Plan operativo (entrada, SL, TP1, TP2, tamaño, liquidez) al cierre de cada vela.")
         a_valid = c[1].toggle("Señales", saved.alert_valid, key="w_valid")
         a_form = c[2].toggle("En formación", saved.alert_forming, key="w_form")
         a_res = c[3].toggle("Resultados", saved.alert_results, key="w_res")
@@ -362,7 +370,8 @@ def tab_sistema(s: Settings) -> None:
         if st.button("💾 Guardar para el worker", type="primary"):
             data = s.to_dict()
             data.update(watch_strategies=watch or list(STRATEGIES), alert_valid=a_valid, alert_forming=a_form,
-                        alert_results=a_res, alert_bias=a_bias, alert_daily_summary=a_sum)
+                        alert_results=a_res, alert_bias=a_bias, alert_daily_summary=a_sum,
+                        alert_market_update=a_upd)
             store.kv_set(SETTINGS_KEY, data)
             st.success("Guardado. La próxima corrida del worker usa esta configuración.")
         if store.backend == "sqlite":
@@ -380,11 +389,12 @@ def tab_sistema(s: Settings) -> None:
     with st.expander("⚙️ Cómo activar las alertas 24/7"):
         st.markdown(
             """
-1. En GitHub → *Settings → Secrets and variables → Actions* cargá `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`
-   (opcional `DISCORD_WEBHOOK_URL`).
+1. Telegram: hablale a **@BotFather** → `/newbot` → copiá el token. Mandale un mensaje a tu bot y obtené tu
+   chat ID (botón «Buscar mi chat ID» si cargaste solo el token en los Secrets de Streamlit).
+   En GitHub → *Settings → Secrets and variables → Actions* cargá `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`.
 2. Recomendado: creá una base Postgres gratis (Supabase o Neon) y cargá `DATABASE_URL` **en GitHub y en los
    Secrets de Streamlit**. Así el dashboard ve el diario y la configuración del worker.
-3. El workflow **Alertas 24/7** corre solo cada 5 minutos (podés lanzarlo a mano desde *Actions*).
-4. GitHub puede demorar las corridas programadas unos minutos en horas pico.
+3. El workflow **Alertas 24/7** queda corriendo en bucles de ~50 min y manda el reporte al cierre de cada vela
+   de 5 minutos (podés lanzarlo a mano desde *Actions → Alertas 24/7 → Run workflow*).
             """
         )
