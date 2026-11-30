@@ -98,14 +98,23 @@ DATABASE_URL = "postgresql://..."     # recomendado: diario permanente y compart
 
 1. *Settings → Secrets and variables → Actions → Secrets*: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
    (opcional `DISCORD_WEBHOOK_URL`, `DATABASE_URL`).
-2. El workflow **Alertas 24/7** corre cada 5 minutos; también se puede lanzar a mano desde *Actions*.
+   Token: hablale a **@BotFather** en Telegram → `/newbot`. Chat ID: mandale un mensaje a tu bot y abrí
+   `https://api.telegram.org/bot<TOKEN>/getUpdates` (campo `chat.id`), o usá «Buscar mi chat ID» en la pestaña Sistema.
+2. El workflow **Alertas 24/7** queda corriendo en bucles de ~50 min (uno en cola detrás del otro) y analiza a los
+   ~12 s de cada cierre de vela de 5m. También se puede lanzar a mano desde *Actions → Run workflow*.
 3. Configuración del worker:
    * con `DATABASE_URL`: desde el dashboard, pestaña **Sistema → Guardar para el worker**;
    * sin base compartida: variable de repositorio `BTCDASH_SETTINGS_JSON`, por ejemplo
      `{"watch_strategies": ["Pullback EMA50", "Sweep de Liquidez"], "mode": "Conservador", "min_score": 8}`.
    Sin `DATABASE_URL` el estado del worker se guarda en SQLite dentro del cache de Actions.
 
-Qué avisa: señales válidas (con entrada, SL, TP, RR neto y tamaño), resultado de cada señal (TP / SL / tiempo),
+Qué avisa:
+
+* **Reporte cada 5 minutos** (al cierre de cada vela): precio, sesgo 4H/1H/15M/5m, RSI, ATR, VWAP, funding y el
+  plan operativo de la mejor estrategia vigilada — ✅ OPERABLE o ⛔ NO OPERAR, entrada, SL, **TP1 (1R: parcial 50 % y
+  SL a break-even)**, **TP2 (RR objetivo)**, RR neto, tamaño en BTC y riesgo en USDT, bloqueos y liquidez más cercana
+  arriba y abajo. Se desactiva con `alert_market_update` (pestaña Sistema).
+* Además: señales válidas (con entrada, SL, TP, RR neto y tamaño), resultado de cada señal (TP / SL / tiempo),
 cambio de sesgo 4H/1H, límite diario alcanzado, resumen del día y errores del worker (máx. 1 por hora).
 Opcional: setups en formación.
 

@@ -224,6 +224,7 @@ class Evaluation:
     entry: float
     sl: float
     tp: float
+    tp1: float
     risk_pts: float
     rr_gross: float
     rr_net: float
@@ -317,7 +318,7 @@ def evaluate_direction(row: dict, s: Settings, d: str, strategy: str, context: d
 
     return Evaluation(
         strategy=strategy, direction=d, status=status, score=int(score), opp_score=int(opp_score), bar_ms=bar_ms,
-        entry=entry, sl=sl, tp=tp, risk_pts=risk, rr_gross=rg, rr_net=rn, sl_atr=sl_atr, atr15=a,
+        entry=entry, sl=sl, tp=tp, tp1=entry + risk if d == "LONG" else entry - risk, risk_pts=risk, rr_gross=rg, rr_net=rn, sl_atr=sl_atr, atr15=a,
         trigger_ok=bool(trig_ok), trigger_detail=trig_detail, checks=[(c, bool(ok), p) for c, ok, p in checks],
         blockers=blockers, warnings=warnings, target_name=t_name, target_level=t_lvl, bias=market_bias(row),
     )

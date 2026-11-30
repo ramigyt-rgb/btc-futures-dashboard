@@ -104,6 +104,8 @@ class Settings:
     alert_results: bool = True
     alert_bias: bool = True
     alert_daily_summary: bool = True
+    alert_market_update: bool = True   # reporte de mercado con plan operativo
+    market_update_minutes: int = 5
     forming_gap: int = 1
 
     # Presentación

@@ -151,3 +151,84 @@ def msg_guard(day: str, reason: str) -> str:
 
 def msg_error(err: str) -> str:
     return f"⚠️ <b>Worker con errores</b>\n<code>{esc(err)[:800]}</code>"
+
+
+def _arrow(v) -> str:
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        return "⚪"
+    return "🟢" if v > 0 else "🔴" if v < 0 else "⚪"
+
+
+def pick_primary(evs: list):
+    """Plan principal: válida > en formación > sin setup; luego gatillo y score."""
+    from .engine import FORMING, VALID
+
+    rank = {VALID: 2, FORMING: 1}
+    return max(evs, key=lambda e: (rank.get(e.status, 0), e.trigger_ok, e.score, e.rr_net if e.rr_net == e.rr_net else -9))
+
+
+def msg_market_update(row: dict, evs: list, price: float, s, today: dict, deriv=None, qty: float | None = None,
+                      risk_usd: float | None = None) -> str:
+    """Reporte periódico con el plan operativo concreto de la vela recién cerrada."""
+    from .engine import STATUS_LABEL, VALID, levels, nearest_level
+
+    e = pick_primary(evs)
+    a = e.atr15
+    bias = e.bias
+    icon = {"VALIDA": "🟢", "EN_FORMACION": "🟡"}.get(e.status, "⚪")
+    sign = "+" if e.direction == "LONG" else "−"
+    lines = [
+        f"📊 <b>BTC {_n(price, 1)}</b> · vela {esc(s.entry_tf)} {_when(e.bar_ms, s.tz)}",
+        f"Sesgo <b>{esc(bias.get('label', ''))}</b> · 4H {_arrow(bias.get('h4'))} 1H {_arrow(bias.get('h1'))} "
+        f"15M {_arrow(bias.get('m15'))} {esc(s.entry_tf)} {_arrow(bias.get('entry'))}",
+        f"RSI15 {_n(row.get('m15_rsi'), 0)} · ATR15 {_n(a, 0)} pts · VWAP {_n(row.get('vwap'))}",
+    ]
+    if deriv is not None and deriv.funding_rate == deriv.funding_rate:
+        lines.append(f"Funding {deriv.funding_rate * 100:.4f}% · libro {_n(deriv.book_imbalance * 100, 0)}%")
+    lines += [
+        "",
+        f"{icon} <b>{esc(e.strategy)} · {DIR_LABEL[e.direction]}</b> — {esc(STATUS_LABEL[e.status])} ({e.score}/10)",
+        ("✅ <b>OPERABLE</b> — señal válida" if e.status == VALID else "⛔ <b>NO OPERAR todavía</b> — plan teórico si se activa"),
+        f"Entrada <b>{_n(e.entry)}</b>",
+        f"SL <b>{_n(e.sl)}</b> ({'−' if e.direction == 'LONG' else '+'}{_n(e.risk_pts)} pts · {e.sl_atr:.2f} ATR)",
+        f"TP1 <b>{_n(e.tp1)}</b> (1R → parcial 50% y SL a break-even)",
+        f"TP2 <b>{_n(e.tp)}</b> ({sign}{_n(abs(e.tp - e.entry))} pts · {s.rr_target:.1f}R) · RR neto {e.rr_net:.2f}",
+    ]
+    if qty:
+        lines.append(f"Tamaño {qty:.4f} BTC · riesgo {_n(risk_usd, 2)} USDT ({s.risk_pct:g}%) · x{s.leverage:g} máx.")
+    if e.status != VALID and e.blockers:
+        lines.append("Bloqueos: " + " · ".join(esc(b) for b in e.blockers[:3]))
+    for w in e.warnings[:2]:
+        lines.append(f"⚠️ {esc(w)}")
+
+    lv = levels(row)
+    up_n, up_v = nearest_level(price, lv, "up")
+    dn_n, dn_v = nearest_level(price, lv, "down")
+    lines.append("")
+    if up_n:
+        lines.append(f"🧲 Arriba: {esc(up_n)} {_n(up_v)} (+{(up_v - price) / a:.1f} ATR)" if a > 0 else f"🧲 Arriba: {esc(up_n)} {_n(up_v)}")
+    if dn_n:
+        lines.append(f"🧲 Abajo: {esc(dn_n)} {_n(dn_v)} (−{(price - dn_v) / a:.1f} ATR)" if a > 0 else f"🧲 Abajo: {esc(dn_n)} {_n(dn_v)}")
+
+    others = [x for x in evs if x is not e]
+    if others:
+        lines.append("Otras: " + " · ".join(f"{esc(x.strategy)} {x.direction} {x.score}/10" for x in others[:3]))
+    lines.append(f"Hoy: {today.get('created', 0)}/{s.max_signals_per_day} señales · {today.get('day_r', 0):+.2f} R")
+    return "\n".join(lines)
+
+
+def telegram_chats(token: str) -> list:
+    """Chats que le escribieron al bot (para obtener TELEGRAM_CHAT_ID). [(id, nombre)]"""
+    try:
+        r = requests.get(f"https://api.telegram.org/bot{token}/getUpdates", timeout=10)
+        out = {}
+        for u in r.json().get("result", []):
+            msg = u.get("message") or u.get("channel_post") or u.get("my_chat_member") or {}
+            chat = msg.get("chat") or {}
+            if chat.get("id") is not None:
+                out[chat["id"]] = chat.get("title") or chat.get("username") or chat.get("first_name") or "chat"
+        return list(out.items())
+    except Exception:
+        return []

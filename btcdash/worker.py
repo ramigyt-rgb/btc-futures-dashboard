@@ -22,8 +22,8 @@ import sys
 import time
 import traceback
 
-from .alerts import (Notifier, msg_bias, msg_daily, msg_error, msg_forming, msg_guard, msg_result, msg_signal,
-                     send_once)
+from .alerts import (Notifier, msg_bias, msg_daily, msg_error, msg_forming, msg_guard, msg_market_update, msg_result,
+                     msg_signal, pick_primary, send_once)
 from .config import Settings
 from .data.provider import get_provider, now_ms
 from .data.store import Store
@@ -61,7 +61,7 @@ def run_once(provider=None, store=None, notifier=None, settings: Settings | None
             print(msg, flush=True)
 
     try:
-        m = load_market(provider, store, s, with_derivatives=False)
+        m = load_market(provider, store, s, with_derivatives=s.alert_market_update)
         if m.features.empty:
             raise RuntimeError("No hay velas cerradas para analizar")
         row = m.last_row
@@ -110,6 +110,18 @@ def run_once(provider=None, store=None, notifier=None, settings: Settings | None
                     send_once(store, notifier, f"form:{e.strategy}:{e.direction}:{hour}", "en_formacion",
                               msg_forming(e, s.symbol, s.tz))
 
+        # 3b) reporte periódico con plan operativo (una vez por bloque de N minutos)
+        if s.alert_market_update and evs:
+            block_ms = max(1, int(s.market_update_minutes)) * 60_000
+            bucket = int(row["close_ms"]) // block_ms
+            primary = pick_primary(evs)
+            plan = position_size(primary.entry, primary.sl, s.account_usd, s.risk_fraction, s.leverage,
+                                 s.fee_fraction, s.slippage_fraction, primary.direction)
+            text = msg_market_update(row, evs, m.last_price, s, today, m.derivatives, plan.qty, plan.risk_usd)
+            ok, _ = send_once(store, notifier, f"upd:{s.symbol}:{bucket}", "reporte", text)
+            if ok:
+                report["sent"].append("reporte")
+
         # 4) cambio de sesgo (solo entre estados firmes)
         bias = evs[0].bias if evs else {}
         last_bias = store.kv_get("last_bias")
@@ -151,15 +163,37 @@ def run_once(provider=None, store=None, notifier=None, settings: Settings | None
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Worker de alertas BTC intradía")
-    ap.add_argument("--loop", type=int, default=0, help="repetir cada N segundos (0 = una corrida)")
+    ap.add_argument("--loop", type=int, default=0,
+                    help="repetir cada N segundos, alineado al minuto (0 = una corrida)")
+    ap.add_argument("--duration", type=int, default=0,
+                    help="con --loop: terminar después de N segundos (0 = sin límite)")
     args = ap.parse_args(argv)
     store = Store()
     print(f"Store: {store.backend} ({store.location})", flush=True)
     if args.loop <= 0:
         return 0 if run_once(store=store)["ok"] else 1
-    while True:  # pragma: no cover - modo servicio
-        run_once(store=store)
-        time.sleep(max(30, args.loop))
+    return run_loop(store, args.loop, args.duration)
+
+
+def run_loop(store, every: int, duration: int = 0, offset: float = 12.0, provider=None, notifier=None,
+             clock=time.time, sleep=time.sleep) -> int:
+    """Corre cada ``every`` segundos, ``offset`` s después de cada cierre de período
+    (así cada vela de 5m se analiza a los ~12 s de cerrar). Mantiene la conexión."""
+    every = max(30, int(every))
+    start = clock()
+    provider = provider
+    notifier = notifier or Notifier.from_env()
+    failures = 0
+    while True:
+        s = load_settings(store)
+        provider = provider or get_provider(s.exchange)
+        ok = run_once(provider=provider, store=store, notifier=notifier, settings=s)["ok"]
+        failures = 0 if ok else failures + 1
+        now = clock()
+        nxt = (now // every + 1) * every + offset
+        if duration and nxt - start > duration:
+            return 0 if failures == 0 else 1
+        sleep(max(1.0, nxt - now))
 
 
 if __name__ == "__main__":
